@@ -31,9 +31,12 @@ export async function runAgentStep(jobId) {
   const segments = JSON.parse(fs.readFileSync(path.join(dir, 'segments.json'), 'utf8'))
   const frames = JSON.parse(fs.readFileSync(path.join(dir, 'frames.json'), 'utf8'))
   const log = makeLogger(jobId)
+  // The uploaded video (video.mp4 / video.mov ...) lets the agent grab exact-second frames.
+  const videoFile = fs.readdirSync(dir).find((f) => f.startsWith('video.'))
   try {
     await updateJob(jobId, { status: 'thinking' })
-    const recipe = await generateRecipe(segments, frames, path.join(dir, 'frames'), log)
+    const recipe = await generateRecipe(segments, frames, path.join(dir, 'frames'), log,
+      videoFile ? path.join(dir, videoFile) : null)
     await updateJob(jobId, { status: 'done', recipe: attachFrames(jobId, recipe, frames) })
     await log('✅ Recipe ready')
   } catch (err) {

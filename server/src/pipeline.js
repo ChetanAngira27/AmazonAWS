@@ -17,12 +17,13 @@ export function makeLogger(jobId) {
   }
 }
 
-// Point every step at the closest saved frame so the page can show a picture.
+// Point every step (and every "how much?" question) at the closest saved frame,
+// so the page can show what was happening at that moment.
 export function attachFrames(jobId, recipe, frames) {
-  for (const step of recipe.steps || []) {
-    const f = nearestFrame(frames, step.frame_time_s ?? step.start_s ?? 0)
-    step.frame_url = `/media/${jobId}/frames/${f.file}`
-  }
+  if (!frames.length) return recipe
+  const urlAt = (t) => `/media/${jobId}/frames/${nearestFrame(frames, t ?? 0).file}`
+  for (const step of recipe.steps || []) step.frame_url = urlAt(step.frame_time_s ?? step.start_s)
+  for (const q of recipe.questions || []) q.frame_url = urlAt(q.time_s)
   return recipe
 }
 

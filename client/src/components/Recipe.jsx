@@ -4,19 +4,29 @@ import { answerQuestion, fmtTime } from '../api.js'
 function Question({ q, onAnswer, busy }) {
   const [text, setText] = useState('')
   return (
-    <div className="question" style={{ opacity: busy ? 0.5 : 1 }}>
-      <div>🤔 <strong>{q.question}</strong> <span className="muted">at {fmtTime(q.time_s)}</span></div>
-      <div className="options">
-        {(q.options || []).map((o) => (
-          <button key={o} className="ghost" disabled={busy} onClick={() => onAnswer(q.id, o)}>{o}</button>
-        ))}
-        <input
-          placeholder="or type it"
-          value={text}
-          disabled={busy}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && text.trim() && onAnswer(q.id, text.trim())}
-        />
+    <div className={`question ${busy ? 'busy' : ''}`}>
+      {q.frame_url && (
+        <figure>
+          <img src={q.frame_url} alt={`Video at ${fmtTime(q.time_s)}`} />
+          <figcaption>{fmtTime(q.time_s)}</figcaption>
+        </figure>
+      )}
+      <div>
+        <p className="q-text">{q.question}</p>
+        <div className="options">
+          {(q.options || []).map((o) => (
+            <button key={o} className="chip" disabled={busy} onClick={() => onAnswer(q.id, o)}>{o}</button>
+          ))}
+          <input
+            aria-label="Type your own answer"
+            placeholder="or type it, then Enter"
+            value={text}
+            disabled={busy}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && text.trim() && onAnswer(q.id, text.trim())}
+          />
+        </div>
+        {busy && <p className="muted">Updating the recipe…</p>}
       </div>
     </div>
   )
@@ -25,6 +35,7 @@ function Question({ q, onAnswer, busy }) {
 export default function Recipe({ jobId, recipe, onChange }) {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
+  const [have, setHave] = useState({}) // ingredient checklist while cooking
 
   async function handleAnswer(questionId, answer) {
     setBusy(questionId)
@@ -38,70 +49,93 @@ export default function Recipe({ jobId, recipe, onChange }) {
     }
   }
 
+  const estimates = recipe.ingredients.filter((i) => i.is_estimate).length
+
   return (
-    <>
-      <section className="card">
-        <h2>{recipe.title}</h2>
-        <p className="muted">{recipe.summary}</p>
-        <p className="muted">🍽️ Serves {recipe.serves} · ⏱️ {recipe.total_time}</p>
+    <article className="recipe">
+      <section className="card recipe-hero">
+        <p className="eyebrow">Dadi's recipe</p>
+        <h1>{recipe.title}</h1>
+        <p className="summary">{recipe.summary}</p>
+        <ul className="meta">
+          <li>🍽️ Serves {recipe.serves}</li>
+          <li>⏱️ {recipe.total_time}</li>
+          <li>👣 {recipe.steps.length} steps</li>
+          {estimates > 0 && <li>🤏 {estimates} andaaz se amounts</li>}
+        </ul>
+        <div className="actions no-print">
+          <button className="ghost" onClick={() => window.print()}>🖨️ Print</button>
+          <button className="ghost" onClick={() => (location.href = '/')}>Try another video</button>
+        </div>
       </section>
 
       {recipe.questions?.length > 0 && (
-        <section className="card">
-          <h3>Dadi used “andaaz se” here. Help us pin it down</h3>
+        <section className="card questions no-print">
+          <h2>🤔 How much was “thoda sa”?</h2>
+          <p className="muted">Dadi showed these amounts with her hands. Pick the closest one and the recipe updates.</p>
           {recipe.questions.map((q) => (
             <Question key={q.id} q={q} busy={busy === q.id} onAnswer={handleAnswer} />
           ))}
-          {error && <p className="error-text">{error}</p>}
+          {error && <p className="error-text" role="alert">{error}</p>}
         </section>
       )}
 
       <div className="grid">
-        <div>
+        <aside>
           <section className="card">
-            <h3>Ingredients</h3>
+            <h2>Ingredients</h2>
             <ul className="ingredients">
               {recipe.ingredients.map((i) => (
-                <li key={i.id}>
-                  <strong>{i.amount}</strong> {i.name}
-                  {i.is_estimate && <span className="badge">estimate</span>}
-                  {i.original_words && <div className="quote">“{i.original_words}”</div>}
+                <li key={i.id} className={have[i.id] ? 'have' : ''}>
+                  <label>
+                    <input type="checkbox" checked={!!have[i.id]}
+                      onChange={() => setHave({ ...have, [i.id]: !have[i.id] })} />
+                    <span>
+                      <strong>{i.amount}</strong> {i.name}
+                      {i.is_estimate && <span className="badge" title="Dadi didn't say an exact amount">estimate</span>}
+                      {i.original_words && <span className="quote">“{i.original_words}”</span>}
+                    </span>
+                  </label>
                 </li>
               ))}
             </ul>
           </section>
+
           {recipe.tips?.length > 0 && (
-            <section className="card">
-              <h3>👵 Dadi's tips</h3>
-              <ul className="tips">
+            <section className="card tips">
+              <h2>👵 Dadi's tips</h2>
+              <ul>
                 {recipe.tips.map((t, n) => (
-                  <li key={n}>{t.text}{t.quote && <div className="quote">“{t.quote}”</div>}</li>
+                  <li key={n}>{t.text}{t.quote && <span className="quote">“{t.quote}”</span>}</li>
                 ))}
               </ul>
             </section>
           )}
-        </div>
+        </aside>
 
         <section className="card">
-          <h3>Steps</h3>
-          {recipe.steps.map((s, n) => (
-            <div className="step" key={s.id}>
-              <div>
-                {s.frame_url && <img src={s.frame_url} alt={s.title} />}
-                <div className="muted">{fmtTime(s.start_s)}–{fmtTime(s.end_s)}</div>
-              </div>
-              <div>
-                <div className="step-title">Step {n + 1} · {s.title}</div>
-                <div>{s.instruction}</div>
-                {s.visual_cue && <div className="cue">👀 <strong>Look for:</strong> {s.visual_cue}</div>}
-                {s.quote && <div className="quote">“{s.quote}”</div>}
-              </div>
-            </div>
-          ))}
+          <h2>Steps</h2>
+          <ol className="steps">
+            {recipe.steps.map((s, n) => (
+              <li className="step" key={s.id}>
+                <span className="num" aria-hidden="true">{n + 1}</span>
+                <div className="step-body">
+                  <h3>{s.title}</h3>
+                  {s.frame_url && (
+                    <figure>
+                      <img src={s.frame_url} alt={`Step ${n + 1}: ${s.title}`} loading="lazy" />
+                      <figcaption>{fmtTime(s.start_s)}–{fmtTime(s.end_s)}</figcaption>
+                    </figure>
+                  )}
+                  <p>{s.instruction}</p>
+                  {s.visual_cue && <p className="cue"><strong>👀 Before moving on:</strong> {s.visual_cue}</p>}
+                  {s.quote && <p className="quote dadi">Dadi: “{s.quote}”</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
         </section>
       </div>
-
-      <p className="center"><button className="ghost" onClick={() => (location.href = '/')}>Try another video</button></p>
-    </>
+    </article>
   )
 }

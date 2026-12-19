@@ -4,6 +4,8 @@ import Upload from './components/Upload.jsx'
 import Progress from './components/Progress.jsx'
 import Recipe from './components/Recipe.jsx'
 
+const SERVICES = ['Amazon S3', 'Amazon Transcribe', 'Amazon Bedrock', 'Strands Agents']
+
 export default function App() {
   // ?job=<id> in the URL reloads a finished recipe (handy for the demo video).
   const [jobId, setJobId] = useState(() => new URLSearchParams(location.search).get('job'))
@@ -42,18 +44,24 @@ export default function App() {
 
   return (
     <>
-      <header>
-        <h1>Andaaz <span>Se</span></h1>
-        <p className="muted">Record your dadi cooking. Get a recipe a first-timer can follow, with her cues kept in.</p>
+      <header className="site">
+        <a className="brand" href="/">
+          <span className="logo" aria-hidden="true">🥕</span>
+          <span>Andaaz <em>Se</em></span>
+        </a>
+        <ul className="services" aria-label="Built with">
+          {SERVICES.map((s) => <li key={s}>{s}</li>)}
+        </ul>
       </header>
       <main>
-        {error && <div className="card error">{error}</div>}
+        {error && <div className="card error" role="alert">{error}</div>}
         {!job && <Upload onFile={handleFile} />}
         {job && job.status !== 'done' && <Progress job={job} />}
         {job?.status === 'done' && (
           <Recipe jobId={jobId} recipe={job.recipe} onChange={(recipe) => setJob({ ...job, recipe })} />
         )}
       </main>
+      <footer className="muted">Made for every dadi who cooks andaaz se.</footer>
     </>
   )
 }

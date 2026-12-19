@@ -1,0 +1,8 @@
+node_modules/
+.env
+data/
+dist/
+*.mp4
+*.mov
+*.mp3
+.DS_Store

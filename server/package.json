@@ -1,0 +1,27 @@
+{
+  "name": "andaaz-se-server",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "step1": "node scripts/step1-hello-agent.js",
+    "step2": "node scripts/step2-transcribe.js",
+    "step3": "node scripts/step3-vision.js"
+  },
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1193.0",
+    "@aws-sdk/client-dynamodb": "^3.1193.0",
+    "@aws-sdk/client-s3": "^3.1193.0",
+    "@aws-sdk/client-transcribe": "^3.1193.0",
+    "@aws-sdk/lib-dynamodb": "^3.1193.0",
+    "@aws-sdk/lib-storage": "^3.1193.0",
+    "@strands-agents/sdk": "^1.29.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "zod": "^4.6.7"
+  },
+  "description": "Andaaz Se backend"
+}
